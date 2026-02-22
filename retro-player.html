@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SONIX PRO-9000 · Retro Player</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════
+   ROOT & RESET
+══════════════════════════════════════ */
+:root {
+  --chassis:    #1a1a1e;
+  --chassis2:   #222228;
+  --chassis3:   #2a2a32;
+  --trim:       #0d0d10;
+  --chrome:     linear-gradient(180deg,#8a8a8a 0%,#c8c8c8 35%,#a0a0a0 55%,#d8d8d8 80%,#909090 100%);
+  --chrome2:    linear-gradient(180deg,#555 0%,#999 40%,#666 100%);
+  --lcd-bg:     #0a1a08;
+  --lcd-green:  #39ff14;
+  --lcd-dim:    #1a3a14;
+  --amber:      #ffb300;
+  --amber-dim:  #3d2a00;
+  --red-led:    #ff2020;
+  --blue-led:   #00aaff;
+  --orange:     #ff6600;
+  --vent:       #111116;
+  --btn-face:   linear-gradient(180deg,#3a3a42 0%,#28282f 60%,#1e1e24 100%);
+  --btn-top:    linear-gradient(180deg,#4a4a55 0%,#2e2e36 100%);
+  --shadow-deep:0 20px 80px rgba(0,0,0,.9), 0 8px 30px rgba(0,0,0,.7);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: radial-gradient(ellipse at 30% 20%, #1a0a00 0%, #0a0a0f 50%, #000 100%);
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  font-family: 'Share Tech Mono', monospace;
+  padding: 20px;
+  overflow-x: hidden;
+}
+
+/* Scanline overlay on body */
+body::before {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:1000;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,.08) 2px, rgba(0,0,0,.08) 4px);
+}
+
+/* ══════════════════════════════════════
+   BRAND LABEL ABOVE
+══════════════════════════════════════ */
+.brand-label {
+  color: rgba(255,180,60,.25);
+  font-family: 'VT323', monospace;
+  font-size: 11px;
+  letter-spacing: 8px;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+/* ══════════════════════════════════════
+   MAIN CHASSIS
+══════════════════════════════════════ */
+.player {
+  width: min(900px, 96vw);
+  background: var(--chassis);
+  border-radius: 12px 12px 10px 10px;
+  box-shadow: var(--shadow-deep),
+              inset 0 1px 0 rgba(255,255,255,.06),
+              inset 0 -1px 0 rgba(0,0,0,.8);
+  border: 1px solid #333;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Top chrome strip */
+.chrome-top {
+  height: 5px;
+  background: var(--chrome);
+  border-radius: 12px 12px 0 0;
+}
+
+/* Rivet detail */
+.rivets {
+  display: flex; justify-content: space-between;
+  padding: 6px 16px 0;
+}
+.rivet {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #555, #222);
+  box-shadow: 0 1px 3px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.1);
+}
+
+/* ── BRAND STRIPE ── */
+.brand-stripe {
+  background: linear-gradient(90deg, #0d0d10 0%, #1a1a20 40%, #0d0d10 100%);
+  border-top: 1px solid #333;
+  border-bottom: 1px solid #000;
+  padding: 6px 20px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.brand-name {
+  font-family: 'VT323', monospace;
+  font-size: 22px;
+  letter-spacing: 6px;
+  color: transparent;
+  background: var(--chrome);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.model-num {
+  font-size: 10px;
+  color: rgba(255,255,255,.2);
+  letter-spacing: 3px;
+}
+.power-led {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--red-led);
+  box-shadow: 0 0 6px var(--red-led), 0 0 14px var(--red-led);
+  animation: ledPulse 2s ease-in-out infinite;
+}
+@keyframes ledPulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+
+/* ══════════════════════════════════════
+   MAIN BODY — LCD + CASSETTE + CONTROLS
+══════════════════════════════════════ */
+.main-body {
+  display: grid;
+  grid-template-columns: 1fr 200px;
+  gap: 0;
+  padding: 12px 16px 8px;
+}
+
+/* ══════════════════════════════════════
+   LEFT PANEL — VIDEO / LCD + VU + WAVEFORM
+══════════════════════════════════════ */
+.left-panel { display:flex; flex-direction:column; gap:8px; }
+
+/* VIDEO SCREEN (visible when video loaded) */
+.video-wrapper {
+  position: relative;
+  background: #000;
+  border: 3px solid #111;
+  border-radius: 4px;
+  box-shadow: inset 0 0 20px rgba(0,0,0,.8), 0 0 0 1px #333;
+  overflow: hidden;
+  display: none; /* hidden until video loaded */
+  aspect-ratio: 16/9;
+}
+.video-wrapper.active { display:block; }
+.video-wrapper video {
+  width:100%; height:100%; object-fit:contain; display:block;
+  background:#000;
+}
+/* CRT effect on video */
+.video-wrapper::after {
+  content:''; position:absolute; inset:0; pointer-events:none;
+  background: repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,.12) 3px,rgba(0,0,0,.12) 4px);
+  border-radius:2px;
+}
+
+/* LCD DISPLAY — shown for audio mode */
+.lcd-display {
+  background: var(--lcd-bg);
+  border: 2px solid #111;
+  border-radius: 4px;
+  box-shadow: inset 0 0 30px rgba(0,0,0,.9), 0 0 0 1px #333,
+              inset 0 0 8px rgba(57,255,20,.04);
+  padding: 10px 14px 8px;
+  position: relative;
+  min-height: 110px;
+  overflow: hidden;
+}
+.lcd-display::before {
+  content:''; position:absolute; inset:0;
+  background: repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(57,255,20,.025) 3px,rgba(57,255,20,.025) 4px);
+  pointer-events:none;
+}
+
+.lcd-top-row {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 6px;
+}
+.lcd-mode {
+  font-size: 10px; letter-spacing: 3px;
+  color: var(--lcd-dim);
+  text-shadow: 0 0 4px var(--lcd-dim);
+}
+.lcd-mode.active {
+  color: var(--lcd-green);
+  text-shadow: 0 0 8px var(--lcd-green), 0 0 20px rgba(57,255,20,.3);
+}
+.lcd-indicators {
+  display: flex; gap: 6px;
+}
+.lcd-ind {
+  font-size: 9px; letter-spacing: 1px;
+  color: var(--lcd-dim);
+  padding: 1px 4px; border: 1px solid var(--lcd-dim);
+  border-radius: 2px;
+}
+.lcd-ind.on {
+  color: var(--lcd-green);
+  border-color: var(--lcd-green);
+  text-shadow: 0 0 6px var(--lcd-green);
+  box-shadow: 0 0 6px rgba(57,255,20,.2);
+}
+
+.lcd-title {
+  font-family: 'VT323', monospace;
+  font-size: 20px;
+  color: var(--lcd-green);
+  text-shadow: 0 0 10px var(--lcd-green), 0 0 30px rgba(57,255,20,.4);
+  white-space: nowrap;
+  overflow: hidden;
+  letter-spacing: 1px;
+}
+.lcd-title .marquee-inner {
+  display: inline-block;
+  white-space: nowrap;
+}
+.lcd-title.scrolling .marquee-inner {
+  animation: marquee 10s linear infinite;
+}
+@keyframes marquee {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.lcd-time-row {
+  display:flex; align-items:baseline; gap:12px; margin-top:4px;
+}
+.lcd-time {
+  font-family: 'VT323', monospace;
+  font-size: 36px; line-height:1;
+  color: var(--lcd-green);
+  text-shadow: 0 0 10px var(--lcd-green), 0 0 30px rgba(57,255,20,.5);
+  letter-spacing: 2px;
+}
+.lcd-duration {
+  font-size: 12px;
+  color: var(--lcd-dim);
+}
+.lcd-bpm-row {
+  display:flex; gap:16px; margin-top:4px;
+}
+.lcd-info {
+  font-size:10px; color:rgba(57,255,20,.4); letter-spacing:2px;
+}
+.lcd-info span { color:rgba(57,255,20,.7); }
+
+/* Waveform / spectrum on LCD */
+.lcd-spectrum {
+  display:flex; align-items:flex-end; gap:1px;
+  height: 28px; margin-top:6px;
+}
+.spec-bar {
+  flex:1; border-radius:1px 1px 0 0;
+  background: linear-gradient(to top, var(--lcd-green), rgba(57,255,20,.3));
+  min-height: 2px;
+  transition: height .08s ease;
+  box-shadow: 0 0 3px rgba(57,255,20,.4);
+}
+
+/* ── VU METERS ── */
+.vu-section {
+  display: grid; grid-template-columns:1fr 1fr; gap:6px;
+}
+.vu-meter {
+  background: var(--trim);
+  border: 1px solid #222;
+  border-radius: 3px;
+  padding: 5px 6px 4px;
+  position: relative;
+}
+.vu-label {
+  font-size: 8px; letter-spacing: 3px;
+  color: rgba(255,255,255,.25); margin-bottom:3px;
+}
+.vu-track {
+  height: 10px;
+  background: linear-gradient(90deg,
+    #00cc00 0%, #00cc00 60%,
+    #ffcc00 60%, #ffcc00 80%,
+    #ff3300 80%, #ff3300 100%);
+  border-radius:2px;
+  position: relative;
+  overflow: hidden;
+}
+.vu-mask {
+  position:absolute; top:0; right:0; bottom:0;
+  background: var(--trim);
+  transition: width .08s ease;
+  border-radius:0 2px 2px 0;
+}
+.vu-needle {
+  position:absolute; top:0; bottom:0; width:2px;
+  background:#fff; box-shadow:0 0 4px #fff;
+  transition: left .06s ease;
+}
+.vu-scale {
+  display:flex; justify-content:space-between;
+  margin-top:2px;
+}
+.vu-scale span { font-size:6px; color:rgba(255,255,255,.2); }
+
+/* ══════════════════════════════════════
+   RIGHT PANEL — CASSETTE + TRACK INFO
+══════════════════════════════════════ */
+.right-panel {
+  display: flex; flex-direction:column; gap:8px;
+  padding-left: 12px;
+  border-left: 1px solid #222;
+}
+
+/* CASSETTE */
+.cassette-window {
+  background: #0a0a0c;
+  border: 2px solid #1a1a20;
+  border-radius: 6px;
+  padding: 10px;
+  box-shadow: inset 0 2px 8px rgba(0,0,0,.8);
+  position: relative;
+  flex: 1;
+}
+.cassette-body {
+  background: linear-gradient(180deg, #1c1c24 0%, #141418 100%);
+  border-radius: 4px;
+  border: 1px solid #333;
+  padding: 10px 8px 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.5);
+}
+.cassette-label {
+  background: linear-gradient(135deg, #1a0a00 0%, #2a1400 50%, #1a0800 100%);
+  border: 1px solid #663300;
+  border-radius: 3px;
+  padding: 5px 8px;
+  margin-bottom: 8px;
+  text-align: center;
+}
+.cassette-label-title {
+  font-family:'VT323',monospace;
+  font-size:13px; letter-spacing:2px;
+  color: var(--amber);
+  text-shadow: 0 0 6px var(--amber);
+  display:block;
+  overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+}
+.cassette-label-sub {
+  font-size:8px; color:rgba(255,180,60,.4); letter-spacing:2px; margin-top:2px;
+}
+
+.cassette-reels {
+  display: flex; justify-content:space-around; align-items:center;
+  padding: 4px 0;
+  gap: 4px;
+}
+.reel {
+  width: 60px; height: 60px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%,
+    #2a2a30 0%, #1a1a20 30%, #111116 40%, #222228 45%,
+    #1a1a20 50%, #333 55%, #111 100%);
+  border: 2px solid #333;
+  box-shadow: 0 2px 6px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.05);
+  display:flex; align-items:center; justify-content:center;
+  position:relative;
+}
+.reel-spokes {
+  width:100%; height:100%;
+  position:absolute; inset:0;
+  border-radius:50%;
+  background:
+    conic-gradient(
+      transparent 0deg 24deg, rgba(255,255,255,.08) 24deg 30deg,
+      transparent 30deg 144deg, rgba(255,255,255,.08) 144deg 150deg,
+      transparent 150deg 264deg, rgba(255,255,255,.08) 264deg 270deg,
+      transparent 270deg 360deg
+    );
+}
+.reel.spinning .reel-spokes { animation: reelSpin 0.8s linear infinite; }
+.reel.spinning-slow .reel-spokes { animation: reelSpin 2.5s linear infinite; }
+@keyframes reelSpin { from{transform:rotate(0)} to{transform:rotate(360deg)} }
+.reel-hub {
+  width:16px; height:16px; border-radius:50%;
+  background: radial-gradient(circle at 40% 40%, #555, #222);
+  border:2px solid #444;
+  z-index:1;
+  box-shadow: 0 0 4px rgba(0,0,0,.5);
+}
+
+/* Tape path */
+.tape-path {
+  height: 6px; background: #0a0a0c;
+  border-radius:3px;
+  border:1px solid #222;
+  margin:4px 2px;
+  display:flex; align-items:center;
+  padding:0 4px;
+}
+.tape-line {
+  height: 2px; flex:1;
+  background: linear-gradient(90deg, transparent, rgba(80,40,0,.6), rgba(120,60,0,.4), rgba(80,40,0,.6), transparent);
+  border-radius:1px;
+}
+
+/* TAPE COUNTER */
+.counter-display {
+  background: #050508;
+  border:1px solid #1a1a20;
+  border-radius:3px;
+  padding: 4px 8px;
+  text-align:center;
+  margin-top:4px;
+}
+.counter-num {
+  font-family:'VT323',monospace;
+  font-size:22px;
+  color: var(--amber);
+  text-shadow: 0 0 8px var(--amber), 0 0 20px rgba(255,180,0,.3);
+  letter-spacing:4px;
+}
+.counter-lbl { font-size:7px; color:rgba(255,180,60,.3); letter-spacing:3px; margin-top:-2px; }
+
+/* TRACK LIST */
+.track-list {
+  background: #080810;
+  border:1px solid #1a1a22;
+  border-radius:3px;
+  max-height:120px; overflow-y:auto;
+  flex:2;
+}
+.track-list::-webkit-scrollbar { width:3px; }
+.track-list::-webkit-scrollbar-track { background:#0a0a12; }
+.track-list::-webkit-scrollbar-thumb { background:#333; border-radius:2px; }
+
+.track-item {
+  padding: 5px 8px;
+  font-size: 10px;
+  color: rgba(255,255,255,.3);
+  letter-spacing:1px;
+  cursor:pointer;
+  border-bottom:1px solid rgba(255,255,255,.03);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  transition: all .2s;
+  display:flex; align-items:center; gap:6px;
+}
+.track-item:hover { background:rgba(255,255,255,.04); color:rgba(255,255,255,.6); }
+.track-item.active { background:rgba(57,255,20,.05); color:var(--lcd-green); }
+.track-num { opacity:.4; min-width:18px; font-size:9px; }
+.track-playing { color:var(--lcd-green); font-size:9px; animation:blink .8s step-end infinite; }
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* ══════════════════════════════════════
+   SEEK BAR SECTION
+══════════════════════════════════════ */
+.seek-section {
+  padding: 6px 16px;
+  background: linear-gradient(180deg, rgba(0,0,0,.3), transparent);
+}
+.seek-track {
+  position:relative;
+  height: 6px;
+  background: linear-gradient(90deg, #111116, #1a1a22, #111116);
+  border-radius: 3px;
+  border: 1px solid #0a0a10;
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.8);
+}
+.seek-fill {
+  height:100%; width:0%;
+  background: linear-gradient(90deg, #1a8a00, var(--lcd-green), #aaff44);
+  border-radius:3px;
+  transition: width .1s linear;
+  box-shadow: 0 0 8px rgba(57,255,20,.5);
+  position:relative;
+}
+.seek-fill::after {
+  content:''; position:absolute; right:0; top:50%;
+  transform:translate(50%,-50%);
+  width:10px; height:10px; border-radius:50%;
+  background: #fff;
+  box-shadow: 0 0 6px var(--lcd-green), 0 0 12px rgba(57,255,20,.5);
+}
+.seek-times {
+  display:flex; justify-content:space-between;
+  margin-top:3px;
+  font-size:9px; color:rgba(255,255,255,.2); letter-spacing:1px;
+}
+
+/* ══════════════════════════════════════
+   CONTROL STRIP
+══════════════════════════════════════ */
+.controls {
+  background: linear-gradient(180deg, #1e1e26 0%, #18181e 100%);
+  border-top: 1px solid #2a2a34;
+  border-bottom: 1px solid #000;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Transport buttons group */
+.btn-group {
+  display: flex; gap: 4px; align-items: center;
+}
+.btn-group-sep {
+  width: 1px; height: 28px; background: #2a2a34; margin: 0 4px;
+}
+
+/* Base button */
+.ctrl-btn {
+  font-family: 'VT323', monospace;
+  font-size: 16px;
+  letter-spacing: 1px;
+  color: rgba(255,255,255,.65);
+  background: var(--btn-face);
+  border: 1px solid #111;
+  border-top-color: #3a3a44;
+  border-radius: 4px;
+  cursor: pointer;
+  display: flex; align-items:center; justify-content:center; gap:4px;
+  transition: all .08s;
+  box-shadow: 0 3px 0 #0a0a10, 0 4px 8px rgba(0,0,0,.5),
+              inset 0 1px 0 rgba(255,255,255,.08);
+  user-select:none; position:relative; overflow:hidden;
+}
+.ctrl-btn::before {
+  content:''; position:absolute; inset:0;
+  background: linear-gradient(180deg, rgba(255,255,255,.04) 0%, transparent 50%);
+  pointer-events:none;
+}
+.ctrl-btn:hover { color:#fff; border-top-color:#55556a; background: var(--btn-top); }
+.ctrl-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #0a0a10, 0 2px 4px rgba(0,0,0,.4),
+              inset 0 1px 3px rgba(0,0,0,.5);
+}
+.ctrl-btn.active-btn {
+  color: var(--lcd-green);
+  border-top-color: rgba(57,255,20,.3);
+  text-shadow: 0 0 8px var(--lcd-green);
+  box-shadow: 0 3px 0 #0a0a10, 0 0 10px rgba(57,255,20,.15),
+              inset 0 1px 0 rgba(255,255,255,.08);
+}
+
+/* Transport sizes */
+.btn-prev, .btn-next { width:40px; height:36px; font-size:20px; }
+.btn-rw, .btn-ff { width:44px; height:36px; font-size:20px; }
+.btn-play { width:54px; height:40px; font-size:24px; }
+.btn-stop { width:40px; height:36px; font-size:20px; }
+.btn-eject { width:40px; height:36px; font-size:18px; }
+
+/* Volume */
+.vol-section {
+  display:flex; align-items:center; gap:6px;
+  margin-left:auto;
+}
+.vol-label { font-size:9px; color:rgba(255,255,255,.25); letter-spacing:2px; }
+.vol-slider {
+  -webkit-appearance:none;
+  width: 90px; height:4px;
+  background: linear-gradient(90deg, var(--lcd-green) 0%, #1a8a00 100%);
+  border-radius:2px;
+  outline:none;
+  cursor:pointer;
+}
+.vol-slider::-webkit-slider-thumb {
+  -webkit-appearance:none;
+  width:14px; height:14px; border-radius:50%;
+  background: radial-gradient(circle at 40% 35%, #ddd, #888);
+  box-shadow: 0 1px 4px rgba(0,0,0,.8), 0 0 6px rgba(57,255,20,.2);
+  cursor:pointer; border:1px solid #555;
+}
+
+/* Mode / extra buttons */
+.btn-sm { width:auto; height:30px; padding:0 10px; font-size:12px; letter-spacing:1px; }
+
+/* ══════════════════════════════════════
+   BOTTOM STRIP
+══════════════════════════════════════ */
+.bottom-strip {
+  background: linear-gradient(180deg, #14141a, #101014);
+  border-top: 1px solid #0a0a10;
+  padding: 8px 16px;
+  display:flex; align-items:center; gap:10px;
+  flex-wrap:wrap;
+}
+
+/* File load zone */
+.load-zone {
+  flex:1;
+  border: 1px dashed rgba(57,255,20,.2);
+  border-radius: 4px;
+  padding: 7px 14px;
+  cursor: pointer;
+  text-align:center;
+  font-size:10px;
+  color: rgba(57,255,20,.4);
+  letter-spacing:2px;
+  transition: all .25s;
+  background: rgba(57,255,20,.02);
+  position:relative; overflow:hidden;
+}
+.load-zone:hover {
+  border-color: rgba(57,255,20,.5);
+  color: rgba(57,255,20,.8);
+  background: rgba(57,255,20,.04);
+}
+.load-zone input {
+  position:absolute; inset:0; opacity:0; cursor:pointer; font-size:0;
+}
+
+.repeat-btn, .shuffle-btn { width:auto; height:30px; padding:0 10px; font-size:11px; letter-spacing:1px; }
+
+/* Vent holes */
+.vent-strip {
+  display:flex; gap:3px; align-items:center;
+}
+.vent-hole {
+  width:3px; height:16px; background:var(--vent);
+  border-radius:2px; box-shadow:inset 0 1px 2px rgba(0,0,0,.8);
+}
+
+/* Chrome bottom */
+.chrome-bottom {
+  height: 5px;
+  background: var(--chrome2);
+  border-radius: 0 0 10px 10px;
+}
+
+/* ══════════════════════════════════════
+   EMPTY STATE
+══════════════════════════════════════ */
+.empty-screen {
+  display:flex; align-items:center; justify-content:center;
+  flex-direction:column; gap:6px;
+  min-height:90px;
+  color: var(--lcd-dim);
+  font-family:'VT323',monospace;
+  font-size:14px; letter-spacing:2px;
+  text-shadow:0 0 4px var(--lcd-dim);
+}
+.empty-screen .big { font-size:28px; opacity:.5; }
+
+/* ══════════════════════════════════════
+   RESPONSIVE
+══════════════════════════════════════ */
+@media (max-width: 600px) {
+  .main-body { grid-template-columns:1fr; }
+  .right-panel { border-left:none; border-top:1px solid #222; padding-left:0; padding-top:10px; flex-direction:row; flex-wrap:wrap; }
+  .cassette-window { flex:1; min-width:160px; }
+  .track-list { flex:1; min-width:160px; max-height:80px; }
+  .controls { gap:6px; }
+  .vol-section { margin-left:0; width:100%; justify-content:flex-end; }
+}
+</style>
+</head>
+<body>
+
+<div class="brand-label">✦ SONIX ELECTRONICS CORPORATION ✦ EST. 1987 ✦</div>
+
+<div class="player" id="player">
+  <div class="chrome-top"></div>
+  <div class="rivets">
+    <div class="rivet"></div><div class="rivet"></div><div class="rivet"></div>
+    <div class="rivet"></div><div class="rivet"></div>
+  </div>
+
+  <!-- BRAND -->
+  <div class="brand-stripe">
+    <div>
+      <div class="brand-name">SONIX PRO-9000</div>
+      <div class="model-num">DIGITAL MEDIA DECK · DOLBY STEREO</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div style="font-size:8px;color:rgba(255,255,255,.15);letter-spacing:2px;">PWR</div>
+      <div class="power-led" id="powerLed"></div>
+    </div>
+  </div>
+
+  <!-- MAIN BODY -->
+  <div class="main-body">
+
+    <!-- LEFT PANEL -->
+    <div class="left-panel">
+
+      <!-- VIDEO wrapper (shown when video is playing) -->
+      <div class="video-wrapper" id="videoWrapper">
+        <video id="videoEl" preload="metadata"></video>
+      </div>
+
+      <!-- LCD DISPLAY (shown for audio) -->
+      <div class="lcd-display" id="lcdDisplay">
+        <!-- Top row -->
+        <div class="lcd-top-row">
+          <div style="display:flex;gap:8px;">
+            <div class="lcd-mode active" id="modeAudio">AUDIO</div>
+            <div class="lcd-mode" id="modeVideo">VIDEO</div>
+          </div>
+          <div class="lcd-indicators">
+            <div class="lcd-ind" id="indStereo">STEREO</div>
+            <div class="lcd-ind" id="indRepeat">REP</div>
+            <div class="lcd-ind" id="indShuffle">SHUF</div>
+          </div>
+        </div>
+
+        <!-- Title marquee -->
+        <div class="lcd-title" id="lcdTitle">
+          <span class="marquee-inner" id="lcdTitleInner">· · · INSERT FILE TO BEGIN · · ·</span>
+        </div>
+
+        <!-- Time + duration -->
+        <div class="lcd-time-row">
+          <div class="lcd-time" id="lcdTime">00:00</div>
+          <div class="lcd-duration" id="lcdDuration">/ 00:00</div>
+        </div>
+
+        <!-- Info row -->
+        <div class="lcd-bpm-row">
+          <div class="lcd-info">TRACK: <span id="lcdTrack">--</span></div>
+          <div class="lcd-info">VOL: <span id="lcdVol">80</span></div>
+        </div>
+
+        <!-- Spectrum -->
+        <div class="lcd-spectrum" id="lcdSpectrum"></div>
+      </div>
+
+      <!-- VU METERS -->
+      <div class="vu-section">
+        <div class="vu-meter">
+          <div class="vu-label">CH-L ■■■■■■■■■■■</div>
+          <div class="vu-track">
+            <div class="vu-mask" id="vuMaskL" style="width:100%"></div>
+            <div class="vu-needle" id="vuNeedleL" style="left:0"></div>
+          </div>
+          <div class="vu-scale"><span>-40</span><span>-20</span><span>-10</span><span>-6</span><span>0</span><span>+3</span></div>
+        </div>
+        <div class="vu-meter">
+          <div class="vu-label">CH-R ■■■■■■■■■■■</div>
+          <div class="vu-track">
+            <div class="vu-mask" id="vuMaskR" style="width:100%"></div>
+            <div class="vu-needle" id="vuNeedleR" style="left:0"></div>
+          </div>
+          <div class="vu-scale"><span>-40</span><span>-20</span><span>-10</span><span>-6</span><span>0</span><span>+3</span></div>
+        </div>
+      </div>
+
+    </div><!-- /left-panel -->
+
+    <!-- RIGHT PANEL -->
+    <div class="right-panel">
+
+      <!-- CASSETTE -->
+      <div class="cassette-window">
+        <div class="cassette-body">
+          <div class="cassette-label">
+            <span class="cassette-label-title" id="cassetteTitle">--- NO TAPE ---</span>
+            <div class="cassette-label-sub">SIDE A · TYPE II · 90</div>
+          </div>
+          <div class="cassette-reels">
+            <div class="reel" id="reelLeft">
+              <div class="reel-spokes"></div>
+              <div class="reel-hub"></div>
+            </div>
+            <div style="font-size:8px;color:rgba(255,255,255,.1);letter-spacing:1px;transform:rotate(-90deg)">▶</div>
+            <div class="reel" id="reelRight">
+              <div class="reel-spokes"></div>
+              <div class="reel-hub"></div>
+            </div>
+          </div>
+          <div class="tape-path"><div class="tape-line"></div></div>
+          <div class="counter-display">
+            <div class="counter-num" id="counterNum">000</div>
+            <div class="counter-lbl">COUNTER</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TRACK LIST -->
+      <div class="track-list" id="trackList">
+        <div class="track-item" style="color:rgba(255,255,255,.15);font-size:9px;cursor:default;">
+          <span>· NO TRACKS LOADED ·</span>
+        </div>
+      </div>
+
+    </div><!-- /right-panel -->
+  </div>
+
+  <!-- SEEK BAR -->
+  <div class="seek-section">
+    <div class="seek-track" id="seekTrack">
+      <div class="seek-fill" id="seekFill"></div>
+    </div>
+    <div class="seek-times">
+      <span id="seekCur">0:00</span>
+      <span id="seekTotal">0:00</span>
+    </div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="controls">
+    <div class="btn-group">
+      <!-- Rewind -->
+      <button class="ctrl-btn btn-rw" id="btnRw" title="Перемотка назад">⏮</button>
+      <!-- Prev -->
+      <button class="ctrl-btn btn-prev" id="btnPrev" title="Предыдущий">⏪</button>
+    </div>
+
+    <div class="btn-group-sep"></div>
+
+    <!-- Stop -->
+    <button class="ctrl-btn btn-stop" id="btnStop" title="Стоп">⏹</button>
+
+    <!-- PLAY/PAUSE -->
+    <button class="ctrl-btn btn-play" id="btnPlay" title="Воспроизведение / Пауза">▶</button>
+
+    <div class="btn-group-sep"></div>
+
+    <div class="btn-group">
+      <!-- Next -->
+      <button class="ctrl-btn btn-next" id="btnNext" title="Следующий">⏩</button>
+      <!-- Fast forward -->
+      <button class="ctrl-btn btn-ff" id="btnFf" title="Перемотка вперёд">⏭</button>
+    </div>
+
+    <div class="btn-group-sep"></div>
+
+    <!-- Extra buttons -->
+    <button class="ctrl-btn btn-sm" id="btnRepeat" title="Повтор">🔁 REPEAT</button>
+    <button class="ctrl-btn btn-sm" id="btnShuffle" title="Перемешать">🔀 SHUFFLE</button>
+    <button class="ctrl-btn btn-sm" id="btnEq" title="Эквалайзер">EQ</button>
+
+    <!-- Volume -->
+    <div class="vol-section">
+      <div class="vent-strip">
+        <div class="vent-hole"></div><div class="vent-hole"></div>
+        <div class="vent-hole"></div><div class="vent-hole"></div>
+      </div>
+      <div class="vol-label">VOL</div>
+      <input type="range" class="vol-slider" id="volSlider" min="0" max="100" value="80">
+      <div class="vent-strip">
+        <div class="vent-hole"></div><div class="vent-hole"></div>
+        <div class="vent-hole"></div><div class="vent-hole"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM STRIP -->
+  <div class="bottom-strip">
+    <label class="load-zone">
+      <span>⏏ ЗАГРУЗИТЬ ФАЙЛЫ (АУДИО / ВИДЕО)</span>
+      <input type="file" id="fileInput" multiple accept="audio/*,video/*">
+    </label>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <div class="vent-strip">
+        <div class="vent-hole"></div><div class="vent-hole"></div>
+        <div class="vent-hole"></div>
+      </div>
+      <div style="font-size:8px;color:rgba(255,255,255,.12);letter-spacing:2px;">SONIX</div>
+      <div class="vent-strip">
+        <div class="vent-hole"></div><div class="vent-hole"></div>
+        <div class="vent-hole"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chrome-bottom"></div>
+</div>
+
+<!-- ════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════ -->
+<script>
+'use strict';
+
+// ── DOM refs ──
+const videoEl    = document.getElementById('videoEl');
+const videoWrap  = document.getElementById('videoWrapper');
+const lcdDisplay = document.getElementById('lcdDisplay');
+const lcdTitle   = document.getElementById('lcdTitle');
+const titleInner = document.getElementById('lcdTitleInner');
+const lcdTime    = document.getElementById('lcdTime');
+const lcdDur     = document.getElementById('lcdDuration');
+const lcdTrack   = document.getElementById('lcdTrack');
+const lcdVol     = document.getElementById('lcdVol');
+const seekFill   = document.getElementById('seekFill');
+const seekTrack  = document.getElementById('seekTrack');
+const seekCur    = document.getElementById('seekCur');
+const seekTotal  = document.getElementById('seekTotal');
+const reelL      = document.getElementById('reelLeft');
+const reelR      = document.getElementById('reelRight');
+const cassTitle  = document.getElementById('cassetteTitle');
+const counter    = document.getElementById('counterNum');
+const trackList  = document.getElementById('trackList');
+const volSlider  = document.getElementById('volSlider');
+const btnPlay    = document.getElementById('btnPlay');
+const btnStop    = document.getElementById('btnStop');
+const btnPrev    = document.getElementById('btnPrev');
+const btnNext    = document.getElementById('btnNext');
+const btnRw      = document.getElementById('btnRw');
+const btnFf      = document.getElementById('btnFf');
+const btnRepeat  = document.getElementById('btnRepeat');
+const btnShuffle = document.getElementById('btnShuffle');
+const btnEq      = document.getElementById('btnEq');
+const fileInput  = document.getElementById('fileInput');
+const indRepeat  = document.getElementById('indRepeat');
+const indShuffle = document.getElementById('indShuffle');
+const vuML       = document.getElementById('vuMaskL');
+const vuMR       = document.getElementById('vuMaskR');
+const vuNL       = document.getElementById('vuNeedleL');
+const vuNR       = document.getElementById('vuNeedleR');
+const modeAudio  = document.getElementById('modeAudio');
+const modeVideo  = document.getElementById('modeVideo');
+
+// ── Build LCD spectrum ──
+const specBars = [];
+const specEl   = document.getElementById('lcdSpectrum');
+for(let i=0;i<40;i++){
+  const b=document.createElement('div'); b.className='spec-bar';
+  b.style.height='2px';
+  specEl.appendChild(b); specBars.push(b);
+}
+
+// ── State ──
+let tracks      = [];    // { name, url, isVideo }
+let currentIdx  = 0;
+let isPlaying   = false;
+let isRepeat    = false;
+let isShuffle   = false;
+let counterVal  = 0;
+let audioCtx    = null;
+let analyser    = null;
+let splitter    = null;
+let analyserL   = null;
+let analyserR   = null;
+let freqL       = null;
+let freqR       = null;
+let mediaSource = null;
+
+// ── Web Audio setup ──
+function setupAudioContext() {
+  if(audioCtx) return;
+  audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+  analyserL = audioCtx.createAnalyser(); analyserL.fftSize = 256;
+  analyserR = audioCtx.createAnalyser(); analyserR.fftSize = 256;
+  splitter  = audioCtx.createChannelSplitter(2);
+  freqL = new Uint8Array(analyserL.frequencyBinCount);
+  freqR = new Uint8Array(analyserR.frequencyBinCount);
+}
+
+function connectMedia() {
+  if(!audioCtx) setupAudioContext();
+  if(mediaSource) { try{mediaSource.disconnect();}catch(e){} }
+  mediaSource = audioCtx.createMediaElementSource(videoEl);
+  mediaSource.connect(splitter);
+  splitter.connect(analyserL, 0);
+  splitter.connect(analyserR, 1);
+  mediaSource.connect(audioCtx.destination);
+}
+
+// ── Load files ──
+fileInput.addEventListener('change', e => {
+  const files = Array.from(e.target.files);
+  if(!files.length) return;
+
+  // Revoke old URLs
+  tracks.forEach(t => URL.revokeObjectURL(t.url));
+  tracks = [];
+
+  files.forEach((f, i) => {
+    const isVid = f.type.startsWith('video/');
+    tracks.push({ name: cleanName(f.name), url: URL.createObjectURL(f), isVideo: isVid });
+  });
+
+  buildTrackList();
+  loadTrack(0);
+  // Reset file input so same files can be re-added
+  fileInput.value = '';
+});
+
+function cleanName(n) {
+  return n.replace(/\.[^/.]+$/, '').replace(/[_-]/g,' ').toUpperCase();
+}
+
+function buildTrackList() {
+  trackList.innerHTML = '';
+  tracks.forEach((t, i) => {
+    const div = document.createElement('div');
+    div.className = 'track-item' + (i===currentIdx?' active':'');
+    div.innerHTML = `<span class="track-num">${String(i+1).padStart(2,'0')}</span>
+      <span style="flex:1;overflow:hidden;text-overflow:ellipsis">${t.isVideo?'🎬':'♪'} ${t.name}</span>
+      ${i===currentIdx&&isPlaying?'<span class="track-playing">▶</span>':''}`;
+    div.addEventListener('click', () => loadTrack(i));
+    trackList.appendChild(div);
+  });
+}
+
+// ── Load & play track ──
+function loadTrack(idx) {
+  if(!tracks.length) return;
+  currentIdx = ((idx % tracks.length) + tracks.length) % tracks.length;
+  const t = tracks[currentIdx];
+
+  // Disconnect old source before switching src
+  if(mediaSource){ try{mediaSource.disconnect();}catch(e){} mediaSource=null; }
+  videoEl.src = t.url;
+  videoEl.load();
+
+  // Show/hide video vs LCD
+  const isVid = t.isVideo;
+  videoWrap.classList.toggle('active', isVid);
+  modeAudio.classList.toggle('active', !isVid);
+  modeVideo.classList.toggle('active', isVid);
+
+  // Update display
+  setTitle(t.name);
+  cassTitle.textContent = t.name.substring(0,18);
+  lcdTrack.textContent  = String(currentIdx+1).padStart(2,'0') + '/' + String(tracks.length).padStart(2,'0');
+  counterVal = 0;
+  updateCounter();
+  buildTrackList();
+
+  videoEl.addEventListener('loadedmetadata', () => {
+    updateSeek(); updateTime();
+    connectMedia();
+    if(audioCtx && audioCtx.state==='suspended') audioCtx.resume();
+    play();
+  }, { once: true });
+}
+
+// ── Playback controls ──
+function play() {
+  if(!tracks.length) return;
+  if(audioCtx && audioCtx.state==='suspended') audioCtx.resume();
+  videoEl.play().then(()=>{
+    isPlaying=true;
+    btnPlay.textContent='⏸';
+    btnPlay.classList.add('active-btn');
+    startReels();
+  }).catch(e=>console.warn(e));
+}
+
+function pause() {
+  videoEl.pause();
+  isPlaying=false;
+  btnPlay.textContent='▶';
+  btnPlay.classList.remove('active-btn');
+  stopReels();
+}
+
+function stop() {
+  videoEl.pause();
+  videoEl.currentTime=0;
+  isPlaying=false;
+  btnPlay.textContent='▶';
+  btnPlay.classList.remove('active-btn');
+  stopReels();
+  seekFill.style.width='0%';
+  updateTime();
+}
+
+function togglePlay() {
+  if(!tracks.length) return;
+  if(isPlaying) pause(); else play();
+}
+
+btnPlay.addEventListener('click', togglePlay);
+btnStop.addEventListener('click', stop);
+
+btnPrev.addEventListener('click', () => {
+  if(videoEl.currentTime > 3) { videoEl.currentTime=0; return; }
+  const next = isShuffle ? randIdx() : currentIdx-1;
+  loadTrack(next);
+});
+btnNext.addEventListener('click', () => {
+  loadTrack(isShuffle ? randIdx() : currentIdx+1);
+});
+
+// Hold Rewind
+let rwTimer=null;
+btnRw.addEventListener('mousedown', () => {
+  rwTimer = setInterval(()=>{ videoEl.currentTime=Math.max(0,videoEl.currentTime-2); },150);
+});
+btnRw.addEventListener('mouseup', ()=>{ clearInterval(rwTimer); });
+btnRw.addEventListener('mouseleave', ()=>{ clearInterval(rwTimer); });
+
+// Hold FF
+let ffTimer=null;
+btnFf.addEventListener('mousedown', () => {
+  ffTimer = setInterval(()=>{ videoEl.currentTime=Math.min(videoEl.duration||0,videoEl.currentTime+2); },150);
+});
+btnFf.addEventListener('mouseup', ()=>{ clearInterval(ffTimer); });
+btnFf.addEventListener('mouseleave', ()=>{ clearInterval(ffTimer); });
+
+// Repeat
+btnRepeat.addEventListener('click', () => {
+  isRepeat=!isRepeat;
+  btnRepeat.classList.toggle('active-btn', isRepeat);
+  indRepeat.classList.toggle('on', isRepeat);
+});
+
+// Shuffle
+btnShuffle.addEventListener('click', () => {
+  isShuffle=!isShuffle;
+  btnShuffle.classList.toggle('active-btn', isShuffle);
+  indShuffle.classList.toggle('on', isShuffle);
+});
+
+// EQ — visual effect only
+let eqOn=false;
+btnEq.addEventListener('click', ()=>{
+  eqOn=!eqOn;
+  btnEq.classList.toggle('active-btn',eqOn);
+  btnEq.textContent = eqOn ? 'EQ ON' : 'EQ';
+});
+
+function randIdx() { return Math.floor(Math.random()*tracks.length); }
+
+// End of track
+videoEl.addEventListener('ended', () => {
+  if(isRepeat){ videoEl.currentTime=0; play(); }
+  else loadTrack(isShuffle ? randIdx() : currentIdx+1);
+});
+
+// ── Volume ──
+volSlider.addEventListener('input', () => {
+  videoEl.volume = volSlider.value/100;
+  lcdVol.textContent = volSlider.value;
+});
+videoEl.volume = 0.8;
+
+// ── Seek bar ──
+seekTrack.addEventListener('click', e => {
+  if(!videoEl.duration) return;
+  const r = seekTrack.getBoundingClientRect();
+  const pct = (e.clientX - r.left) / r.width;
+  videoEl.currentTime = pct * videoEl.duration;
+});
+
+let seekDragging=false;
+seekTrack.addEventListener('mousedown', e=>{ seekDragging=true; });
+document.addEventListener('mousemove', e=>{
+  if(!seekDragging||!videoEl.duration) return;
+  const r=seekTrack.getBoundingClientRect();
+  const pct=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));
+  videoEl.currentTime=pct*videoEl.duration;
+});
+document.addEventListener('mouseup', ()=>{ seekDragging=false; });
+
+// Touch seek
+seekTrack.addEventListener('touchstart', e=>{
+  e.preventDefault();
+  if(!videoEl.duration) return;
+  const t=e.touches[0];
+  const r=seekTrack.getBoundingClientRect();
+  const pct=Math.max(0,Math.min(1,(t.clientX-r.left)/r.width));
+  videoEl.currentTime=pct*videoEl.duration;
+},{passive:false});
+
+// ── Update seek & time display ──
+function fmtTime(s) {
+  if(isNaN(s)||s===Infinity) return '0:00';
+  const m=Math.floor(s/60), sec=Math.floor(s%60);
+  return m+':'+(sec<10?'0':'')+sec;
+}
+function fmtTimeLong(s) {
+  if(isNaN(s)||s===Infinity) return '00:00';
+  const m=Math.floor(s/60), sec=Math.floor(s%60);
+  return (m<10?'0':'')+m+':'+(sec<10?'0':'')+sec;
+}
+
+function updateSeek() {
+  const dur=videoEl.duration||0, cur=videoEl.currentTime||0;
+  const pct=dur?cur/dur*100:0;
+  seekFill.style.width=pct+'%';
+  seekCur.textContent=fmtTime(cur);
+  seekTotal.textContent=fmtTime(dur);
+}
+
+function updateTime() {
+  const cur=videoEl.currentTime||0;
+  lcdTime.textContent=fmtTimeLong(cur);
+  lcdDur.textContent='/ '+fmtTimeLong(videoEl.duration||0);
+  // tape counter (0..999)
+  counterVal=Math.floor((cur/(videoEl.duration||1))*999);
+  updateCounter();
+}
+
+function updateCounter(){
+  counter.textContent=String(counterVal).padStart(3,'0');
+}
+
+videoEl.addEventListener('timeupdate', ()=>{
+  updateSeek(); updateTime();
+});
+
+// ── LCD title marquee ──
+function setTitle(name) {
+  const txt = name + '  ·  ' + name + '  ·  ';
+  titleInner.textContent = txt;
+  lcdTitle.classList.toggle('scrolling', name.length>18);
+}
+
+// ── Reel animation ──
+let reelAnim=null;
+let reelPos=0;
+function startReels(){
+  stopReels();
+  // Speed of each reel varies as tape distributes
+  function tick(){
+    if(!isPlaying) return;
+    const dur=videoEl.duration||100, cur=videoEl.currentTime||0;
+    const pct=cur/dur; // 0..1
+    // Left reel gets smaller (tape consumed), right bigger
+    const lSpeed=0.6+pct*1.8; // starts slow, gets faster
+    const rSpeed=2.4-pct*1.8; // starts fast, gets slower
+    reelL.classList.remove('spinning','spinning-slow');
+    reelR.classList.remove('spinning','spinning-slow');
+    reelL.classList.add(lSpeed<1.2?'spinning-slow':'spinning');
+    reelR.classList.add(rSpeed<1.2?'spinning-slow':'spinning');
+    reelAnim=requestAnimationFrame(tick);
+  }
+  reelAnim=requestAnimationFrame(tick);
+}
+function stopReels(){
+  cancelAnimationFrame(reelAnim);
+  reelL.classList.remove('spinning','spinning-slow');
+  reelR.classList.remove('spinning','spinning-slow');
+}
+
+// ── VU Meters & Spectrum — main loop ──
+let vuL=0, vuR=0;
+let specData=null, specAnalyser=null;
+
+// We reuse analyserL for spectrum since it's the full freq data
+function vuLoop(){
+  requestAnimationFrame(vuLoop);
+  if(!isPlaying){
+    // Decay
+    vuL*=0.85; vuR*=0.85;
+  } else if(analyserL && analyserR){
+    analyserL.getByteFrequencyData(freqL);
+    analyserR.getByteFrequencyData(freqR);
+
+    // Average energy per channel
+    let sumL=0, sumR=0;
+    for(let i=0;i<freqL.length;i++){ sumL+=freqL[i]; sumR+=freqR[i]; }
+    const rawL=sumL/(freqL.length*255), rawR=sumR/(freqR.length*255);
+    vuL+=(rawL*1.1-vuL)*0.25; if(vuL>1)vuL=1;
+    vuR+=(rawR*1.1-vuR)*0.25; if(vuR>1)vuR=1;
+
+    // Spectrum bars (40 bars from freqL)
+    const step=Math.floor(freqL.length/40);
+    for(let i=0;i<40;i++){
+      let v=0;
+      for(let j=0;j<step;j++) v+=freqL[i*step+j];
+      v/=step*255;
+      // Logarithmic scaling for visual appeal
+      const h=Math.pow(v,0.7)*26;
+      specBars[i].style.height=Math.max(2,h)+'px';
+    }
+  } else {
+    // No analyser yet — idle animation
+    const t=Date.now()/1000;
+    for(let i=0;i<40;i++){
+      const v=Math.pow(Math.sin(t*1.2+i*0.4)*0.5+0.5,3)*6;
+      specBars[i].style.height=Math.max(2,v)+'px';
+    }
+    vuL*=0.9; vuR*=0.9;
+  }
+
+  // Update VU meter DOM
+  const pctL=(1-vuL)*100, pctR=(1-vuR)*100;
+  vuML.style.width=pctL+'%';
+  vuMR.style.width=pctR+'%';
+  vuNL.style.left=(vuL*96)+'%';
+  vuNR.style.left=(vuR*96)+'%';
+}
+vuLoop();
+
+// ── Keyboard shortcuts ──
+document.addEventListener('keydown', e => {
+  if(['INPUT','TEXTAREA'].includes(e.target.tagName)) return;
+  switch(e.code){
+    case 'Space':      e.preventDefault(); togglePlay(); break;
+    case 'ArrowLeft':  videoEl.currentTime=Math.max(0,videoEl.currentTime-5); break;
+    case 'ArrowRight': videoEl.currentTime=Math.min(videoEl.duration||0,videoEl.currentTime+5); break;
+    case 'ArrowUp':    volSlider.value=Math.min(100,+volSlider.value+5); videoEl.volume=volSlider.value/100; lcdVol.textContent=volSlider.value; break;
+    case 'ArrowDown':  volSlider.value=Math.max(0,+volSlider.value-5); videoEl.volume=volSlider.value/100; lcdVol.textContent=volSlider.value; break;
+    case 'KeyN':       loadTrack(currentIdx+1); break;
+    case 'KeyP':       loadTrack(currentIdx-1); break;
+    case 'KeyR':       isRepeat=!isRepeat; btnRepeat.click(); break;
+  }
+});
+
+// ── Drag & drop files onto player ──
+const playerEl=document.getElementById('player');
+playerEl.addEventListener('dragover', e=>{ e.preventDefault(); playerEl.style.outline='2px solid rgba(57,255,20,.4)'; });
+playerEl.addEventListener('dragleave', ()=>{ playerEl.style.outline=''; });
+playerEl.addEventListener('drop', e=>{
+  e.preventDefault();
+  playerEl.style.outline='';
+  const files=Array.from(e.dataTransfer.files).filter(f=>f.type.startsWith('audio/')||f.type.startsWith('video/'));
+  if(!files.length) return;
+  tracks.forEach(t=>URL.revokeObjectURL(t.url));
+  tracks=[];
+  files.forEach(f=>{ const isVid=f.type.startsWith('video/'); tracks.push({name:cleanName(f.name),url:URL.createObjectURL(f),isVideo:isVid}); });
+  buildTrackList(); loadTrack(0);
+});
+</script>
+</body>
+</html>
