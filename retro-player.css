@@ -1,0 +1,51 @@
+/* CSS extracted from retro-player.html */
+
+/* ═══════════════════════════════════════════
+   ROOT
+═══════════════════════════════════════════ */
+:root {
+  --ink:        #050308;
+  --deep:       #0a0610;
+  --panel:      #0f0a14;
+  --wood:       #100a08;
+  --wood2:      #1a0e08;
+  --wood3:      #221408;
+  --lacquer:    #0e0808;
+  --trim-gold:  #b8860b;
+  --trim-gold2: #d4a017;
+  --np:   #ff2d78;
+  --np2:  #ff6fa3;
+  --np-s: rgba(255,45,120,.6);
+  --na:   #ffb800;
+  --na2:  #ffd966;
+  --na-s: rgba(255,184,0,.55);
+  --nt:   #00e5d4;
+  --nt-s: rgba(0,229,212,.4);
+  --rouge:  #7a1428;
+  --rouge2: #a81830;
+  --rouge3: #c41e3a;
+  --rouge-s: rgba(122,20,40,.5);
+  --candle:  #d4601a;
+  --candle2: #e8820a;
+  --candle-s: rgba(212,96,26,.4);
+  --lcd:     #080305;
+  --lcd-a:   #ffb300;
+  --lcd-dim: #2a1500;
+  --sakura:  #ffb7c5;
+  --shadow:  0 40px 120px rgba(0,0,0,.98), 0 8px 40px rgba(0,0,0,.8);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--ink);
+  min-height:100vh;
+  display:flex; flex-direction:column; align-items:center;
+  justify-content:flex-start;
+  font-family:'Share Tech Mono',monospace;
+  padding:0 0 60px;
+  overflow-x:hidden;
+  position:relative;
+}
+
+/* ...rest of CSS from <style> in retro-player.html... */
